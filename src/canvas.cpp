@@ -82,6 +82,66 @@ qreal SketchCanvas::hoverRadius() const {
     return radius;
 }
 
+void SketchCanvas::stylusPress(qreal x, qreal y, qreal pressure, bool isEraser) {
+    if (!m_backend)
+        return;
+    const QPointF localPos(x, y);
+    if (m_hoverEraser != isEraser) {
+        m_hoverEraser = isEraser;
+        emit hoverChanged();
+    }
+    updateHover(localPos, true);
+    QPointF canvasPos;
+    if (!mapToCanvas(localPos, &canvasPos, true))
+        return;
+    m_tabletActive = true;
+    m_backend->beginStroke(canvasPos, pressure > 0.0 ? pressure : 0.5, isEraser);
+}
+
+void SketchCanvas::stylusMove(qreal x, qreal y, qreal pressure, bool isEraser) {
+    if (!m_backend)
+        return;
+    const QPointF localPos(x, y);
+    if (m_hoverEraser != isEraser) {
+        m_hoverEraser = isEraser;
+        emit hoverChanged();
+    }
+    updateHover(localPos, true);
+    if (!m_tabletActive)
+        return;
+    QPointF canvasPos;
+    const bool requireInside = isEraser || isFreehandTool();
+    if (!mapToCanvas(localPos, &canvasPos, requireInside)) {
+        m_backend->endStroke();
+        m_tabletActive = false;
+        return;
+    }
+    m_backend->extendStroke(canvasPos, pressure > 0.0 ? pressure : 0.5);
+}
+
+void SketchCanvas::stylusRelease() {
+    if (!m_backend || !m_tabletActive)
+        return;
+    m_backend->endStroke();
+    m_tabletActive = false;
+}
+
+void SketchCanvas::stylusHover(qreal x, qreal y, bool isEraser) {
+    if (m_hoverEraser != isEraser) {
+        m_hoverEraser = isEraser;
+        emit hoverChanged();
+    }
+    updateHover(QPointF(x, y), true);
+}
+
+void SketchCanvas::stylusHoverLeave() {
+    if (m_hoverEraser) {
+        m_hoverEraser = false;
+        emit hoverChanged();
+    }
+    updateHover(m_hoverPos, false);
+}
+
 bool SketchCanvas::event(QEvent *e) {
     if (e->type() == QEvent::TabletPress || e->type() == QEvent::TabletMove || e->type() == QEvent::TabletRelease) {
         auto *te = static_cast<QTabletEvent *>(e);

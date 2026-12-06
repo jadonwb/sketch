@@ -26,6 +26,12 @@ public:
     qreal hoverY() const { return m_hoverPos.y(); }
     qreal hoverRadius() const;
 
+    Q_INVOKABLE void stylusPress(qreal x, qreal y, qreal pressure, bool isEraser);
+    Q_INVOKABLE void stylusMove(qreal x, qreal y, qreal pressure, bool isEraser);
+    Q_INVOKABLE void stylusRelease();
+    Q_INVOKABLE void stylusHover(qreal x, qreal y, bool isEraser);
+    Q_INVOKABLE void stylusHoverLeave();
+
     void paint(QPainter *painter) override;
 
 signals:

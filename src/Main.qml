@@ -455,6 +455,41 @@ ApplicationWindow {
                     objectName: "canvas"
                     anchors.fill: parent
                     controller: backend
+
+                    // Native Qt 6 Wayland wp_tablet_v2 stylus/eraser handlers
+                    PointHandler {
+                        acceptedDevices: PointerDevice.Stylus | PointerDevice.Puck
+                        acceptedPointerTypes: PointerDevice.Pen | PointerDevice.Eraser | PointerDevice.Cursor
+                        acceptedButtons: Qt.LeftButton | Qt.NoButton
+                        onActiveChanged: {
+                            const isEraser = point.device && point.device.pointerType === PointerDevice.Eraser
+                            if (active)
+                                canvas.stylusPress(point.position.x, point.position.y, point.pressure, isEraser)
+                            else
+                                canvas.stylusRelease()
+                        }
+                        onPointChanged: {
+                            if (active) {
+                                const isEraser = point.device && point.device.pointerType === PointerDevice.Eraser
+                                canvas.stylusMove(point.position.x, point.position.y, point.pressure, isEraser)
+                            }
+                        }
+                    }
+
+                    HoverHandler {
+                        acceptedDevices: PointerDevice.Stylus | PointerDevice.Puck
+                        acceptedPointerTypes: PointerDevice.Pen | PointerDevice.Eraser | PointerDevice.Cursor
+                        onPointChanged: {
+                            if (hovered) {
+                                const isEraser = point.device && point.device.pointerType === PointerDevice.Eraser
+                                canvas.stylusHover(point.position.x, point.position.y, isEraser)
+                            }
+                        }
+                        onHoveredChanged: {
+                            if (!hovered)
+                                canvas.stylusHoverLeave()
+                        }
+                    }
                 }
 
                 // GPU-composited nib hover ring (avoids repainting the 1600x1000 canvas on hover)
