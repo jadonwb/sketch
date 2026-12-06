@@ -33,7 +33,8 @@ protected:
     void hoverLeaveEvent(QHoverEvent *event) override;
 
 private:
-    bool mapToCanvas(const QPointF &viewPos, QPointF *canvasPos) const;
+    bool mapToCanvas(const QPointF &viewPos, QPointF *canvasPos, bool requireInside) const;
+    bool isFreehandTool() const;
     void updateHover(const QPointF &viewPos, bool active);
 
     Backend *m_backend = nullptr;

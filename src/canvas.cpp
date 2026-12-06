@@ -32,17 +32,25 @@ void SketchCanvas::setController(Backend *backend) {
     update();
 }
 
-bool SketchCanvas::mapToCanvas(const QPointF &viewPos, QPointF *canvasPos) const {
+bool SketchCanvas::mapToCanvas(const QPointF &viewPos, QPointF *canvasPos, bool requireInside) const {
     if (!m_backend)
         return false;
     const QRectF target = m_backend->fitRect(boundingRect().size());
     if (target.isEmpty())
         return false;
+    if (requireInside && !target.contains(viewPos))
+        return false;
     const qreal nx = (viewPos.x() - target.left()) / target.width();
     const qreal ny = (viewPos.y() - target.top()) / target.height();
-    *canvasPos = QPointF(qBound<qreal>(0.0, nx, 1.0) * m_backend->canvasWidth(),
-                         qBound<qreal>(0.0, ny, 1.0) * m_backend->canvasHeight());
+    *canvasPos = QPointF(nx * m_backend->canvasWidth(), ny * m_backend->canvasHeight());
     return true;
+}
+
+bool SketchCanvas::isFreehandTool() const {
+    if (!m_backend)
+        return true;
+    const int t = m_backend->tool();
+    return t == Backend::Pen || t == Backend::Highlighter || t == Backend::Eraser;
 }
 
 void SketchCanvas::updateHover(const QPointF &viewPos, bool active) {
@@ -58,20 +66,30 @@ bool SketchCanvas::event(QEvent *e) {
     if (e->type() == QEvent::TabletPress || e->type() == QEvent::TabletMove || e->type() == QEvent::TabletRelease) {
         auto *te = static_cast<QTabletEvent *>(e);
         const QPointF localPos = te->position();
-        QPointF canvasPos;
-        if (!m_backend || !mapToCanvas(localPos, &canvasPos))
+        if (!m_backend)
             return QQuickPaintedItem::event(e);
 
         const bool isEraser = te->pointerType() == QPointingDevice::PointerType::Eraser;
         updateHover(localPos, true);
 
         if (e->type() == QEvent::TabletPress) {
+            QPointF canvasPos;
+            if (!mapToCanvas(localPos, &canvasPos, true))
+                return true;
             m_tabletActive = true;
             m_backend->beginStroke(canvasPos, te->pressure() > 0.0 ? te->pressure() : 0.5, isEraser);
             te->accept();
             return true;
         }
         if (e->type() == QEvent::TabletMove && m_tabletActive) {
+            QPointF canvasPos;
+            const bool requireInside = isEraser || isFreehandTool();
+            if (!mapToCanvas(localPos, &canvasPos, requireInside)) {
+                m_backend->endStroke();
+                m_tabletActive = false;
+                te->accept();
+                return true;
+            }
             m_backend->extendStroke(canvasPos, te->pressure() > 0.0 ? te->pressure() : 0.5);
             te->accept();
             return true;
@@ -90,7 +108,7 @@ void SketchCanvas::mousePressEvent(QMouseEvent *event) {
     if (m_tabletActive || !m_backend || event->button() != Qt::LeftButton)
         return;
     QPointF canvasPos;
-    if (!mapToCanvas(event->position(), &canvasPos))
+    if (!mapToCanvas(event->position(), &canvasPos, true))
         return;
     m_mouseDrawing = true;
     updateHover(event->position(), true);
@@ -102,8 +120,12 @@ void SketchCanvas::mouseMoveEvent(QMouseEvent *event) {
     if (m_tabletActive || !m_backend || !m_mouseDrawing)
         return;
     QPointF canvasPos;
-    if (!mapToCanvas(event->position(), &canvasPos))
+    if (!mapToCanvas(event->position(), &canvasPos, isFreehandTool())) {
+        m_mouseDrawing = false;
+        m_backend->endStroke();
+        event->accept();
         return;
+    }
     updateHover(event->position(), true);
     m_backend->extendStroke(canvasPos, 0.55);
     event->accept();

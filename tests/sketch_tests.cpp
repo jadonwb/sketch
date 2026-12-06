@@ -242,6 +242,17 @@ private slots:
 
         const QImage rendered = backend.renderExportImage();
         QCOMPARE(rendered.pixelColor(200, 150), QColor("#225588"));
+
+        // Orientation flip transposes image & canvas and Blank resets back cleanly.
+        backend.toggleOrientation();
+        QCOMPARE(backend.canvasWidth(), 300);
+        QCOMPARE(backend.canvasHeight(), 400);
+        QVERIFY(backend.portrait());
+
+        backend.newBlank();
+        QVERIFY(!backend.hasDocument());
+        QCOMPARE(backend.canvasWidth(), 1600);
+        QCOMPARE(backend.canvasHeight(), 1000);
     }
 
     void themeFallsBack() {
@@ -398,31 +409,41 @@ private slots:
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
 
-        // Tool switching via keyboard
-        QTest::keyClick(window, Qt::Key_3);
+        // Tool switching via Omasnap-style letter keys
+        QTest::keyClick(window, Qt::Key_A);
         QCOMPARE(backend.tool(), static_cast<int>(Backend::Arrow));
-        QTest::keyClick(window, Qt::Key_1);
+        QTest::keyClick(window, Qt::Key_F);
         QCOMPARE(backend.tool(), static_cast<int>(Backend::Pen));
+
+        // Color switching via 1-7
+        QTest::keyClick(window, Qt::Key_2);
+        QCOMPARE(backend.colorIndex(), 1);
+
+        // Orientation flip via O
+        QVERIFY(!backend.portrait());
+        QTest::keyClick(window, Qt::Key_O);
+        QVERIFY(backend.portrait());
 
         // Background cycle
         QTest::keyClick(window, Qt::Key_B);
         QCOMPARE(backend.backgroundMode(), static_cast<int>(Backend::Grid));
 
-        // Highlighted Copy button reads on accent
-        auto *copyBtn = item(window->contentItem(), "copyButton");
-        QVERIFY(copyBtn);
-        QCOMPARE(copyBtn->property("contentItem").value<QQuickItem *>()->property("color").value<QColor>(),
-                 theme.accentForeground());
+        // Clicking outside the portrait sheet margins must NOT start a stroke
+        QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(6, 200));
+        QTest::mouseMove(window, QPoint(12, 320));
+        QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(12, 320));
+        QCOMPARE(backend.strokeCount(), 0);
 
-        // Help popup opens on '?' and closes on Escape
-        auto *help = window->findChild<QObject *>("help");
+        // Help overlay opens on '?' and closes on Escape
+        auto *help = item(window->contentItem(), "help");
+        QVERIFY(help);
         QTest::keyClick(window, '?');
-        QTRY_VERIFY(help->property("opened").toBool());
+        QTRY_VERIFY(help->property("visible").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
 
-        // File picker shortcut O invokes injected FilePicker
-        QTest::keyClick(window, Qt::Key_O);
+        // Ctrl+O invokes injected FilePicker
+        QTest::keyClick(window, Qt::Key_O, Qt::ControlModifier);
         QCOMPARE(picker.openCalls, 1);
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));

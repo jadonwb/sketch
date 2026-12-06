@@ -15,6 +15,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QTransform>
 #include <QtMath>
 
 #include "filepicker.h"
@@ -323,6 +324,8 @@ void Backend::drawStroke(QPainter &painter, const Stroke &stroke) const {
 }
 
 void Backend::paintContent(QPainter &painter, const QSize &size) const {
+    painter.save();
+    painter.setClipRect(QRect(QPoint(0, 0), size));
     painter.fillRect(QRect(QPoint(0, 0), size), backgroundFillColor());
 
     if (!m_backgroundImage.isNull()) {
@@ -346,6 +349,7 @@ void Backend::paintContent(QPainter &painter, const QSize &size) const {
     inkLayer.fill(Qt::transparent);
     {
         QPainter ink(&inkLayer);
+        ink.setClipRect(QRect(QPoint(0, 0), size));
         const auto &strokes = m_pages.value(m_currentPage).strokes;
         for (const Stroke &s : strokes)
             drawStroke(ink, s);
@@ -353,6 +357,7 @@ void Backend::paintContent(QPainter &painter, const QSize &size) const {
             drawStroke(ink, m_activeStroke);
     }
     painter.drawImage(0, 0, inkLayer);
+    painter.restore();
 }
 
 void Backend::paintCanvas(QPainter &painter, const QSizeF &viewport) const {
@@ -426,6 +431,7 @@ bool Backend::openFile(const QString &path) {
     m_isPdf = false;
     m_currentPage = 1;
     m_pageCount = 1;
+    m_rotationSteps = 0;
     m_backgroundImage = img;
     m_canvasSize = img.size();
     m_savedSignature = currentContentSignature();
@@ -479,6 +485,7 @@ void Backend::loadPdf(const QString &path) {
     m_isPdf = true;
     m_currentPage = 1;
     m_pageCount = pages;
+    m_rotationSteps = 0;
     m_savedSignature = currentContentSignature();
     emit documentChanged();
     emit historyChanged();
@@ -496,7 +503,10 @@ void Backend::renderPdfPage(int page) {
     emit historyChanged();
 
     if (m_pdfCache.contains(clamped)) {
-        m_backgroundImage = m_pdfCache.value(clamped);
+        QImage img = m_pdfCache.value(clamped);
+        if (m_rotationSteps != 0)
+            img = img.transformed(QTransform().rotate(90 * m_rotationSteps), Qt::SmoothTransformation);
+        m_backgroundImage = img;
         m_canvasSize = m_backgroundImage.size();
         emit canvasChanged();
         emit repaintRequested();
@@ -541,8 +551,11 @@ void Backend::renderPdfPage(int page) {
                 }
                 m_pdfCache.insert(clamped, img);
                 if (m_currentPage == clamped) {
-                    m_backgroundImage = img;
-                    m_canvasSize = img.size();
+                    QImage display = img;
+                    if (m_rotationSteps != 0)
+                        display = display.transformed(QTransform().rotate(90 * m_rotationSteps), Qt::SmoothTransformation);
+                    m_backgroundImage = display;
+                    m_canvasSize = display.size();
                     emit canvasChanged();
                     emit repaintRequested();
                     setStatus(tr("Page %1 of %2").arg(m_currentPage).arg(m_pageCount));
@@ -573,6 +586,7 @@ bool Backend::pasteImage() {
     m_isPdf = false;
     m_currentPage = 1;
     m_pageCount = 1;
+    m_rotationSteps = 0;
     m_backgroundImage = img;
     m_canvasSize = img.size();
     m_savedSignature = currentContentSignature();
@@ -596,6 +610,7 @@ void Backend::newBlank() {
     m_isPdf = false;
     m_currentPage = 1;
     m_pageCount = 1;
+    m_rotationSteps = 0;
     m_backgroundImage = QImage();
     m_canvasSize = QSize(1600, 1000);
     m_savedSignature = currentContentSignature();
@@ -606,6 +621,40 @@ void Backend::newBlank() {
     emit unsavedChanged();
     emit repaintRequested();
     setStatus(tr("New blank canvas"));
+}
+
+void Backend::toggleOrientation() {
+    clearError();
+    const qreal oldH = m_canvasSize.height();
+    m_canvasSize.transpose();
+    m_rotationSteps = (m_rotationSteps + 1) % 4;
+
+    if (!m_backgroundImage.isNull())
+        m_backgroundImage = m_backgroundImage.transformed(QTransform().rotate(90), Qt::SmoothTransformation);
+
+    // Rotate existing strokes 90 degrees clockwise so annotations stay aligned with the sheet.
+    auto rotateStroke = [oldH](Stroke &s) {
+        for (StrokePoint &pt : s.points)
+            pt.pos = QPointF(oldH - pt.pos.y(), pt.pos.x());
+    };
+    for (auto it = m_pages.begin(); it != m_pages.end(); ++it) {
+        for (Stroke &s : it->strokes)
+            rotateStroke(s);
+        for (Stroke &s : it->redoStack)
+            rotateStroke(s);
+    }
+
+    emit canvasChanged();
+    emit repaintRequested();
+    setStatus(portrait() ? tr("Portrait orientation") : tr("Landscape orientation"));
+}
+
+void Backend::smallerStroke() {
+    setSizeIndex(m_sizeIndex - 1);
+}
+
+void Backend::largerStroke() {
+    setSizeIndex(m_sizeIndex + 1);
 }
 
 void Backend::cycleBackground() {

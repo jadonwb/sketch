@@ -47,6 +47,7 @@ class Backend : public QObject {
     Q_PROPERTY(int pageCount READ pageCount NOTIFY documentChanged)
     Q_PROPERTY(int canvasWidth READ canvasWidth NOTIFY canvasChanged)
     Q_PROPERTY(int canvasHeight READ canvasHeight NOTIFY canvasChanged)
+    Q_PROPERTY(bool portrait READ portrait NOTIFY canvasChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
 
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY historyChanged)
@@ -99,6 +100,7 @@ public:
     int pageCount() const { return m_pageCount; }
     int canvasWidth() const { return m_canvasSize.width(); }
     int canvasHeight() const { return m_canvasSize.height(); }
+    bool portrait() const { return m_canvasSize.height() > m_canvasSize.width(); }
     bool loading() const { return m_loading; }
 
     bool canUndo() const;
@@ -124,6 +126,9 @@ public:
     Q_INVOKABLE bool openFile(const QString &path);
     Q_INVOKABLE bool pasteImage();
     Q_INVOKABLE void newBlank();
+    Q_INVOKABLE void toggleOrientation();
+    Q_INVOKABLE void smallerStroke();
+    Q_INVOKABLE void largerStroke();
     Q_INVOKABLE void cycleBackground();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
@@ -177,6 +182,7 @@ private:
     bool m_isPdf = false;
     int m_currentPage = 1;
     int m_pageCount = 1;
+    int m_rotationSteps = 0; // 0, 1, 2, 3 quarter-turns clockwise
     QSize m_canvasSize{1600, 1000};
     QImage m_backgroundImage;
     QHash<int, QImage> m_pdfCache;

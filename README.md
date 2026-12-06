@@ -1,13 +1,14 @@
 # Sketch
 
-Standalone canvas, image, and PDF annotator for Omarchy. Built with C++ and Qt Quick to sketch architecture diagrams or mark up screenshots and PDFs with a mouse, trackpad, or graphics tablet (including pressure sensitivity and stylus eraser detection), then copy a PNG straight to the clipboard or save atomically.
+Standalone canvas, image, and PDF annotator for Omarchy. Built with C++ and Qt Quick to sketch diagrams or mark up screenshots and PDFs with a mouse, trackpad, or graphics tablet (including pressure sensitivity and stylus eraser detection), then copy a PNG straight to the clipboard or save atomically.
 
 ![Sketch](screenshot.png)
 
 ## Features
 
-- **Stylus & diagram tools:** Pressure-sensitive pen, highlighter, straight arrow, rounded box, and layer-safe eraser (automatically activates when flipping a supported stylus to its eraser end).
-- **Blank canvas or document overlay:** Switch between paper, dot grid, and dark board, or open PNG/JPEG/WebP images, paste directly from clipboard (`Ctrl+V`), or annotate multi-page PDFs (rendered via `poppler`/`pdftoppm`).
+- **Stylus & diagram tools:** Pressure-sensitive pen (`F`), highlighter (`H`), arrow (`A`), box (`R`), and layer-safe eraser (`E`, or flip a supported stylus to its eraser end).
+- **Blank canvas or document overlay:** Switch between paper, dot grid, and dark board (`B`), flip between landscape and portrait (`O`), drag-and-drop or open PNG/JPEG/WebP images and multi-page PDFs (`Ctrl+O`), paste from clipboard (`Ctrl+V`), or reset back to a blank canvas anytime (`Ctrl+N` / **Blank**).
+- **Bounded sheet drawing:** Strokes stay strictly within the active sheet or document boundaries — dragging outside the edges never scribbles along margins.
 - **One-keystroke export:** Press `Space` or `Ctrl+C` to copy the composited PNG to the clipboard, or `Ctrl+S` to save atomically via the desktop portal file chooser.
 - **Native Omarchy integration:** Follows the active Omarchy theme (light or dark), Hyprland window rounding, and system language live.
 
@@ -15,18 +16,21 @@ Standalone canvas, image, and PDF annotator for Omarchy. Built with C++ and Qt Q
 
 | Keys | Action |
 | --- | --- |
-| `1` – `5` | Pen, Highlight, Arrow, Box, Eraser |
-| `Space` / `Ctrl+C` | Copy PNG to clipboard |
-| `Ctrl+S` | Save PNG |
-| `O` | Open image or PDF |
+| `F` / `H` / `A` / `R` / `E` | Pen, Highlight, Arrow, Box, Eraser |
+| `1` – `7` | Color swatch |
+| `[` / `]` | Smaller / larger stroke |
+| `O` | Flip portrait / landscape |
+| `B` | Cycle blank background (Paper / Grid / Dark) |
+| `Ctrl+N` | Reset to blank canvas |
+| `Ctrl+O` | Open image or PDF |
 | `Ctrl+V` | Paste image from clipboard |
-| `N` | New blank canvas |
-| `B` | Cycle blank canvas background (Paper / Grid / Dark) |
-| `[` / `]` | Previous / next PDF page |
+| `PgUp` / `PgDn` | Previous / next PDF page |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
 | `Ctrl+K` | Clear current page |
-| `?` | Show or hide shortcuts |
-| `Q` | Quit |
+| `Space` / `Ctrl+C` | Copy PNG to clipboard |
+| `Ctrl+S` | Save PNG |
+| `?` | Show or hide keyboard shortcuts |
+| `Q` / `Ctrl+Q` | Quit |
 
 ## Build & Install
 
