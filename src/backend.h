@@ -35,6 +35,7 @@ class Backend : public QObject {
 
     Q_PROPERTY(int tool READ tool WRITE setTool NOTIFY toolChanged)
     Q_PROPERTY(int colorIndex READ colorIndex WRITE setColorIndex NOTIFY colorChanged)
+    Q_PROPERTY(bool usingCustomColor READ usingCustomColor NOTIFY colorChanged)
     Q_PROPERTY(QStringList palette READ palette CONSTANT)
     Q_PROPERTY(QColor activeColor READ activeColor NOTIFY colorChanged)
     Q_PROPERTY(int sizeIndex READ sizeIndex WRITE setSizeIndex NOTIFY sizeChanged)
@@ -83,6 +84,8 @@ public:
 
     int colorIndex() const { return m_colorIndex; }
     void setColorIndex(int index);
+    bool usingCustomColor() const { return m_usingCustomColor; }
+    Q_INVOKABLE void setCustomColor(const QColor &color);
     QStringList palette() const;
     QColor activeColor() const;
 
@@ -173,8 +176,10 @@ private:
     FilePicker *m_picker = nullptr;
     int m_tool = Pen;
     int m_colorIndex = 0;
+    bool m_usingCustomColor = false;
+    QColor m_customColor{QStringLiteral("#06b6d4")};
     bool m_userPickedColor = false;
-    int m_sizeIndex = 1;
+    int m_sizeIndex = 2; // Default M (XS=0, S=1, M=2, L=3, XL=4)
     int m_backgroundMode = Paper;
 
     QString m_documentPath;

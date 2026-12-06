@@ -415,9 +415,28 @@ private slots:
         QTest::keyClick(window, Qt::Key_F);
         QCOMPARE(backend.tool(), static_cast<int>(Backend::Pen));
 
-        // Color switching via 1-7
+        // Color switching via 1-7 and custom color picker via C
         QTest::keyClick(window, Qt::Key_2);
         QCOMPARE(backend.colorIndex(), 1);
+        QVERIFY(!backend.usingCustomColor());
+
+        backend.setCustomColor(QColor("#00aabb"));
+        QVERIFY(backend.usingCustomColor());
+        QCOMPARE(backend.activeColor(), QColor("#00aabb"));
+
+        // XS stroke size via [ twice from default M (2 -> 1 -> 0)
+        QCOMPARE(backend.sizeIndex(), 2);
+        QTest::keyClick(window, '[');
+        QTest::keyClick(window, '[');
+        QCOMPARE(backend.sizeIndex(), 0);
+        QCOMPARE(backend.currentStrokeWidth(), 1.5);
+
+        auto *colorPicker = item(window->contentItem(), "colorPicker");
+        QVERIFY(colorPicker);
+        QTest::keyClick(window, Qt::Key_C);
+        QTRY_VERIFY(colorPicker->property("visible").toBool());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!colorPicker->property("visible").toBool());
 
         // Orientation flip via O
         QVERIFY(!backend.portrait());

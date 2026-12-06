@@ -2,6 +2,7 @@
     <qresource prefix="/">
         <file alias="Main.qml">Main.qml</file>
         <file alias="BarButton.qml">BarButton.qml</file>
+        <file alias="ColorPickerPopover.qml">ColorPickerPopover.qml</file>
         <file alias="HelpOverlay.qml">HelpOverlay.qml</file>
         <file alias="sketch.svg">../share/sketch.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>

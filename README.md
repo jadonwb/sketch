@@ -18,7 +18,8 @@ Standalone canvas, image, and PDF annotator for Omarchy. Built with C++ and Qt Q
 | --- | --- |
 | `F` / `H` / `A` / `R` / `E` | Pen, Highlight, Arrow, Box, Eraser |
 | `1` – `7` | Color swatch |
-| `[` / `]` | Smaller / larger stroke |
+| `C` | Custom HSV + hex color picker |
+| `[` / `]` | Smaller / larger stroke (`XS`, `S`, `M`, `L`, `XL`) |
 | `O` | Flip portrait / landscape |
 | `B` | Cycle blank background (Paper / Grid / Dark) |
 | `Ctrl+N` | Reset to blank canvas |

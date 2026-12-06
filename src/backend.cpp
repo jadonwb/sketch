@@ -22,7 +22,7 @@
 #include "portalfilepicker.h"
 
 namespace {
-constexpr qreal kSizePresets[4] = {3.0, 6.0, 12.0, 22.0};
+constexpr qreal kSizePresets[5] = {1.5, 3.0, 6.0, 12.0, 22.0};
 
 const QStringList &defaultPalette() {
     static const QStringList colors = {
@@ -87,9 +87,19 @@ void Backend::setColorIndex(int index) {
     const int count = defaultPalette().size();
     const int clamped = qBound(0, index, count - 1);
     m_userPickedColor = true;
-    if (m_colorIndex == clamped)
+    if (m_colorIndex == clamped && !m_usingCustomColor)
         return;
     m_colorIndex = clamped;
+    m_usingCustomColor = false;
+    emit colorChanged();
+}
+
+void Backend::setCustomColor(const QColor &color) {
+    if (!color.isValid())
+        return;
+    m_userPickedColor = true;
+    m_customColor = color;
+    m_usingCustomColor = true;
     emit colorChanged();
 }
 
@@ -98,11 +108,13 @@ QStringList Backend::palette() const {
 }
 
 QColor Backend::activeColor() const {
+    if (m_usingCustomColor)
+        return m_customColor;
     return QColor(defaultPalette().at(m_colorIndex));
 }
 
 void Backend::setSizeIndex(int index) {
-    const int clamped = qBound(0, index, 3);
+    const int clamped = qBound(0, index, 4);
     if (m_sizeIndex == clamped)
         return;
     m_sizeIndex = clamped;

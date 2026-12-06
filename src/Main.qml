@@ -21,7 +21,9 @@ ApplicationWindow {
 
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     property bool helpVisible: false
-    readonly property bool dialogOpen: helpVisible || quitDialog.opened
+    property bool colorPickerVisible: false
+    property bool quitPromptVisible: false
+    readonly property bool dialogOpen: helpVisible || colorPickerVisible || quitPromptVisible
     property bool allowClose: false
 
     // Subtle Omarchy chrome surface and hairline border derived live from the active theme.
@@ -46,7 +48,7 @@ ApplicationWindow {
 
     function requestQuit() {
         if (backend.unsaved) {
-            quitDialog.open()
+            win.quitPromptVisible = true
         } else {
             win.allowClose = true
             Qt.quit()
@@ -56,13 +58,16 @@ ApplicationWindow {
     onClosing: function(close) {
         if (!win.allowClose && backend.unsaved) {
             close.accepted = false
-            quitDialog.open()
+            win.quitPromptVisible = true
         }
     }
 
     // Shortcuts aligned with Omasnap, Signed, and Folio
-    Shortcut { sequence: "?"; enabled: !quitDialog.opened; onActivated: win.helpVisible = !win.helpVisible }
+    Shortcut { sequence: "?"; enabled: !win.quitPromptVisible && !win.colorPickerVisible; onActivated: win.helpVisible = !win.helpVisible }
     Shortcut { sequence: "Escape"; enabled: win.helpVisible; onActivated: win.helpVisible = false }
+    Shortcut { sequence: "Escape"; enabled: win.colorPickerVisible; onActivated: win.colorPickerVisible = false }
+    Shortcut { sequence: "Escape"; enabled: win.quitPromptVisible; onActivated: win.quitPromptVisible = false }
+    Shortcut { sequence: "C"; enabled: !win.dialogOpen; onActivated: win.colorPickerVisible = true }
     Shortcut { sequence: "Q"; enabled: !win.dialogOpen; onActivated: win.requestQuit() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.requestQuit() }
 
@@ -304,7 +309,7 @@ ApplicationWindow {
                         color: win.hairline
                     }
 
-                    // Color dots (1-7)
+                    // Color dots (1-7) + Custom color picker trigger (C)
                     Repeater {
                         model: backend.palette
                         delegate: Item {
@@ -316,18 +321,46 @@ ApplicationWindow {
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: backend.colorIndex === index ? 20 : 15
+                                width: (!backend.usingCustomColor && backend.colorIndex === index) ? 20 : 15
                                 height: width
                                 radius: width / 2
                                 color: modelData
-                                border.width: backend.colorIndex === index ? 2 : 1
-                                border.color: backend.colorIndex === index
+                                border.width: (!backend.usingCustomColor && backend.colorIndex === index) ? 2 : 1
+                                border.color: (!backend.usingCustomColor && backend.colorIndex === index)
                                     ? theme.accent
                                     : Qt.alpha(theme.foreground, 0.25)
                             }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: backend.colorIndex = index }
                         }
+                    }
+
+                    // Custom color picker dot (HSV + Hex)
+                    Item {
+                        objectName: "customColorButton"
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: backend.usingCustomColor ? 20 : 17
+                            height: width
+                            radius: width / 2
+                            color: backend.usingCustomColor ? backend.activeColor : "transparent"
+                            border.width: backend.usingCustomColor ? 2 : 1.5
+                            border.color: backend.usingCustomColor ? theme.accent : Qt.alpha(theme.foreground, 0.45)
+
+                            Label {
+                                visible: !backend.usingCustomColor
+                                anchors.centerIn: parent
+                                text: "+"
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: theme.foreground
+                            }
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: win.colorPickerVisible = !win.colorPickerVisible }
                     }
 
                     Rectangle {
@@ -338,13 +371,14 @@ ApplicationWindow {
                         color: win.hairline
                     }
 
-                    // Stroke size selector
+                    // Stroke size selector (XS, S, M, L, XL)
                     Repeater {
                         model: [
-                            { idx: 0, label: "S" },
-                            { idx: 1, label: "M" },
-                            { idx: 2, label: "L" },
-                            { idx: 3, label: "XL" }
+                            { idx: 0, label: "XS" },
+                            { idx: 1, label: "S" },
+                            { idx: 2, label: "M" },
+                            { idx: 3, label: "L" },
+                            { idx: 4, label: "XL" }
                         ]
                         delegate: Rectangle {
                             required property var modelData
@@ -541,6 +575,7 @@ ApplicationWindow {
                     { action: qsTr("Box"), keys: "R" },
                     { action: qsTr("Eraser"), keys: "E" },
                     { action: qsTr("Color swatch"), keys: "1–7" },
+                    { action: qsTr("Custom color picker"), keys: "C" },
                     { action: qsTr("Smaller / larger stroke"), keys: "[ / ]" }
                 ]
             },
@@ -570,34 +605,84 @@ ApplicationWindow {
         ]
     }
 
-    // Unsaved-changes confirmation dialog
-    Dialog {
+    // Custom color picker popover (HSV + Hex)
+    ColorPickerPopover {
+        id: colorPicker
+        objectName: "colorPicker"
+        anchors.fill: parent
+        visible: win.colorPickerVisible
+        currentColor: backend.activeColor
+        onColorPicked: function(c) { backend.setCustomColor(c) }
+        onDismissed: win.colorPickerVisible = false
+        LayoutMirroring.enabled: win.rightToLeft
+        LayoutMirroring.childrenInherit: true
+    }
+
+    // Unsaved-changes modal card (clean single Rectangle, no Material dialog edge artifacts)
+    Rectangle {
         id: quitDialog
         objectName: "quitDialog"
-        anchors.centerIn: Overlay.overlay
-        modal: true
-        title: qsTr("Discard annotations?")
-        Material.roundedScale: theme.radius
-        background: Rectangle {
-            color: theme.background
-            border.color: win.hairline
+        anchors.fill: parent
+        visible: win.quitPromptVisible
+        color: Qt.rgba(0, 0, 0, 0.55)
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: win.quitPromptVisible = false
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 380
+            height: quitCol.implicitHeight + 40
             radius: Math.max(6, theme.radius)
-        }
-        standardButtons: Dialog.Discard | Dialog.Cancel
+            color: theme.background
+            border.width: 1
+            border.color: win.hairline
 
-        onDiscarded: {
-            win.allowClose = true
-            Qt.quit()
-        }
+            MouseArea { anchors.fill: parent }
 
-        ColumnLayout {
-            LayoutMirroring.enabled: win.rightToLeft
-            LayoutMirroring.childrenInherit: true
+            ColumnLayout {
+                id: quitCol
+                anchors.fill: parent
+                anchors.margins: 20
+                spacing: 14
+                LayoutMirroring.enabled: win.rightToLeft
+                LayoutMirroring.childrenInherit: true
 
-            Label {
-                Layout.preferredWidth: 320
-                wrapMode: Text.Wrap
-                text: qsTr("You have unsaved annotations. Copy or save before quitting, or discard them.")
+                Label {
+                    text: qsTr("Discard annotations?")
+                    color: theme.foreground
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Qt.alpha(theme.foreground, 0.78)
+                    font.pixelSize: 13
+                    text: qsTr("You have unsaved annotations. Copy or save before quitting, or discard them.")
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    spacing: 8
+                    Item { Layout.fillWidth: true }
+                    BarButton {
+                        text: qsTr("Cancel")
+                        onClicked: win.quitPromptVisible = false
+                    }
+                    BarButton {
+                        text: qsTr("Discard")
+                        primary: true
+                        onClicked: {
+                            win.allowClose = true
+                            Qt.quit()
+                        }
+                    }
+                }
             }
         }
     }
