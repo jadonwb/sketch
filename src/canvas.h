@@ -49,5 +49,6 @@ private:
     bool m_tabletActive = false;
     bool m_mouseDrawing = false;
     bool m_hovering = false;
+    bool m_hoverEraser = false;
     QPointF m_hoverPos;
 };

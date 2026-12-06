@@ -55,6 +55,11 @@ ApplicationWindow {
         }
     }
 
+    function discardAndQuit() {
+        win.allowClose = true
+        Qt.quit()
+    }
+
     onClosing: function(close) {
         if (!win.allowClose && backend.unsaved) {
             close.accepted = false
@@ -67,6 +72,8 @@ ApplicationWindow {
     Shortcut { sequence: "Escape"; enabled: win.helpVisible; onActivated: win.helpVisible = false }
     Shortcut { sequence: "Escape"; enabled: win.colorPickerVisible; onActivated: win.colorPickerVisible = false }
     Shortcut { sequence: "Escape"; enabled: win.quitPromptVisible; onActivated: win.quitPromptVisible = false }
+    Shortcut { sequence: "C"; enabled: win.quitPromptVisible; onActivated: win.quitPromptVisible = false }
+    Shortcut { sequences: ["Return", "Enter", "D"]; enabled: win.quitPromptVisible; onActivated: win.discardAndQuit() }
     Shortcut { sequence: "C"; enabled: !win.dialogOpen; onActivated: win.colorPickerVisible = true }
     Shortcut { sequence: "Q"; enabled: !win.dialogOpen; onActivated: win.requestQuit() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.requestQuit() }
@@ -694,15 +701,14 @@ ApplicationWindow {
                     Item { Layout.fillWidth: true }
                     BarButton {
                         text: qsTr("Cancel")
+                        key: "C"
                         onClicked: win.quitPromptVisible = false
                     }
                     BarButton {
                         text: qsTr("Discard")
+                        key: "D"
                         primary: true
-                        onClicked: {
-                            win.allowClose = true
-                            Qt.quit()
-                        }
+                        onClicked: win.discardAndQuit()
                     }
                 }
             }

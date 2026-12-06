@@ -77,7 +77,7 @@ qreal SketchCanvas::hoverRadius() const {
         return 4.0;
     const qreal scale = target.width() / qMax(1, m_backend->canvasWidth());
     qreal radius = qMax<qreal>(3.0, m_backend->currentStrokeWidth() * scale * 0.5);
-    if (m_backend->tool() == Backend::Eraser || m_backend->tool() == Backend::Highlighter)
+    if (m_hoverEraser || m_backend->tool() == Backend::Eraser || m_backend->tool() == Backend::Highlighter)
         radius = qMax<qreal>(6.0, radius * 2.8);
     return radius;
 }
@@ -90,6 +90,10 @@ bool SketchCanvas::event(QEvent *e) {
             return QQuickPaintedItem::event(e);
 
         const bool isEraser = te->pointerType() == QPointingDevice::PointerType::Eraser;
+        if (m_hoverEraser != isEraser) {
+            m_hoverEraser = isEraser;
+            emit hoverChanged();
+        }
         updateHover(localPos, true);
 
         if (e->type() == QEvent::TabletPress) {
@@ -160,6 +164,10 @@ void SketchCanvas::mouseReleaseEvent(QMouseEvent *event) {
 }
 
 void SketchCanvas::hoverMoveEvent(QHoverEvent *event) {
+    if (m_hoverEraser) {
+        m_hoverEraser = false;
+        emit hoverChanged();
+    }
     updateHover(event->position(), true);
     event->accept();
 }
