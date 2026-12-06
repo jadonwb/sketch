@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sketch
+Name[da]=Sketch
+Comment=Draw diagrams and annotate images or PDFs
+Comment[da]=Tegn diagrammer og annotér billeder eller PDF'er
+Exec=sketch %f
+Icon=sketch
+Terminal=false
+Categories=Graphics;Utility;
+MimeType=image/png;image/jpeg;image/webp;application/pdf;
