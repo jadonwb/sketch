@@ -450,6 +450,28 @@ ApplicationWindow {
                     controller: backend
                 }
 
+                // GPU-composited nib hover ring (avoids repainting the 1600x1000 canvas on hover)
+                Rectangle {
+                    visible: canvas.hoverOnSheet
+                    x: canvas.hoverX - width / 2
+                    y: canvas.hoverY - height / 2
+                    width: (canvas.hoverRadius + 1) * 2
+                    height: width
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.86)
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 1
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: Qt.rgba(0, 0, 0, 0.65)
+                    }
+                }
+
                 // Drag-and-drop overlay (like Signed)
                 Rectangle {
                     anchors.fill: parent

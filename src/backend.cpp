@@ -140,6 +140,7 @@ void Backend::setBackgroundMode(int mode) {
         }
     }
 
+    invalidateBackground();
     emit backgroundChanged();
     emit repaintRequested();
 }
@@ -218,6 +219,14 @@ void Backend::endStroke() {
     PageHistory &hist = m_pages[m_currentPage];
     hist.strokes.append(m_activeStroke);
     hist.redoStack.clear();
+    if (!m_inkDirty && m_cachedInk.size() == m_canvasSize) {
+        QPainter ink(&m_cachedInk);
+        ink.setClipRect(QRect(QPoint(0, 0), m_canvasSize));
+        drawStroke(ink, m_activeStroke);
+        m_sheetDirty = true;
+    } else {
+        invalidateInk();
+    }
     m_activeStroke = Stroke{};
     markRevisionChanged();
 }
@@ -335,28 +344,92 @@ void Backend::drawStroke(QPainter &painter, const Stroke &stroke) const {
     painter.restore();
 }
 
+void Backend::invalidateBackground() {
+    m_backgroundDirty = true;
+    m_sheetDirty = true;
+}
+
+void Backend::invalidateInk() {
+    m_inkDirty = true;
+    m_sheetDirty = true;
+}
+
+void Backend::ensureBackgroundCache() const {
+    if (!m_backgroundDirty && m_cachedBackground.size() == m_canvasSize)
+        return;
+    m_cachedBackground = QImage(m_canvasSize, QImage::Format_ARGB32_Premultiplied);
+    QPainter p(&m_cachedBackground);
+    p.setClipRect(QRect(QPoint(0, 0), m_canvasSize));
+    p.fillRect(QRect(QPoint(0, 0), m_canvasSize), backgroundFillColor());
+
+    if (!m_backgroundImage.isNull()) {
+        p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        p.drawImage(QRect(QPoint(0, 0), m_canvasSize), m_backgroundImage);
+    } else if (m_backgroundMode == Grid) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#cbd5e1")));
+        constexpr int step = 32;
+        for (int y = step; y < m_canvasSize.height(); y += step) {
+            for (int x = step; x < m_canvasSize.width(); x += step)
+                p.drawEllipse(QPointF(x, y), 1.4, 1.4);
+        }
+    }
+    m_backgroundDirty = false;
+    m_sheetDirty = true;
+}
+
+void Backend::ensureInkCache() const {
+    if (!m_inkDirty && m_cachedInk.size() == m_canvasSize)
+        return;
+    m_cachedInk = QImage(m_canvasSize, QImage::Format_ARGB32_Premultiplied);
+    m_cachedInk.fill(Qt::transparent);
+    QPainter ink(&m_cachedInk);
+    ink.setClipRect(QRect(QPoint(0, 0), m_canvasSize));
+    const auto &strokes = m_pages.value(m_currentPage).strokes;
+    for (const Stroke &s : strokes)
+        drawStroke(ink, s);
+    m_inkDirty = false;
+    m_sheetDirty = true;
+}
+
+void Backend::ensureSheetCache() const {
+    ensureBackgroundCache();
+    ensureInkCache();
+    if (!m_sheetDirty && m_cachedSheet.size() == m_canvasSize)
+        return;
+    m_cachedSheet = m_cachedBackground;
+    QPainter p(&m_cachedSheet);
+    p.drawImage(0, 0, m_cachedInk);
+    m_sheetDirty = false;
+}
+
 void Backend::paintContent(QPainter &painter, const QSize &size) const {
     painter.save();
     painter.setClipRect(QRect(QPoint(0, 0), size));
-    painter.fillRect(QRect(QPoint(0, 0), size), backgroundFillColor());
+    if (size == m_canvasSize) {
+        ensureBackgroundCache();
+        ensureInkCache();
+        painter.drawImage(0, 0, m_cachedBackground);
+        if (m_drawing && m_activeStroke.tool == Eraser) {
+            m_eraserScratch = m_cachedInk;
+            QPainter ink(&m_eraserScratch);
+            ink.setClipRect(QRect(QPoint(0, 0), size));
+            drawStroke(ink, m_activeStroke);
+            painter.drawImage(0, 0, m_eraserScratch);
+        } else {
+            painter.drawImage(0, 0, m_cachedInk);
+            if (m_drawing)
+                drawStroke(painter, m_activeStroke);
+        }
+        painter.restore();
+        return;
+    }
 
+    painter.fillRect(QRect(QPoint(0, 0), size), backgroundFillColor());
     if (!m_backgroundImage.isNull()) {
         painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
         painter.drawImage(QRect(QPoint(0, 0), size), m_backgroundImage);
-    } else if (m_backgroundMode == Grid) {
-        painter.save();
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(QStringLiteral("#cbd5e1")));
-        constexpr int step = 32;
-        for (int y = step; y < size.height(); y += step) {
-            for (int x = step; x < size.width(); x += step)
-                painter.drawEllipse(QPointF(x, y), 1.4, 1.4);
-        }
-        painter.restore();
     }
-
-    // Paint annotations onto an offscreen transparent layer so Eraser only erases
-    // strokes and never punches holes through the background image or PDF page.
     QImage inkLayer(size, QImage::Format_ARGB32_Premultiplied);
     inkLayer.fill(Qt::transparent);
     {
@@ -386,13 +459,35 @@ void Backend::paintCanvas(QPainter &painter, const QSizeF &viewport) const {
     painter.setBrush(QColor(0, 0, 0, 55));
     painter.drawRoundedRect(target.adjusted(2, 4, 2, 4), 4, 4);
 
-    // Render via the exact same paintContent() used for PNG export.
-    const QImage sheet = renderExportImage();
-    painter.drawImage(target, sheet);
+    if (m_drawing && m_activeStroke.tool == Eraser) {
+        ensureBackgroundCache();
+        ensureInkCache();
+        m_eraserScratch = m_cachedInk;
+        {
+            QPainter ink(&m_eraserScratch);
+            ink.setClipRect(QRect(QPoint(0, 0), m_canvasSize));
+            drawStroke(ink, m_activeStroke);
+        }
+        painter.drawImage(target, m_cachedBackground);
+        painter.drawImage(target, m_eraserScratch);
+    } else {
+        ensureSheetCache();
+        painter.drawImage(target, m_cachedSheet);
+        if (m_drawing) {
+            painter.setClipRect(target);
+            painter.translate(target.topLeft());
+            painter.scale(target.width() / m_canvasSize.width(), target.height() / m_canvasSize.height());
+            drawStroke(painter, m_activeStroke);
+        }
+    }
     painter.restore();
 }
 
 QImage Backend::renderExportImage() const {
+    if (!m_drawing) {
+        ensureSheetCache();
+        return m_cachedSheet.copy();
+    }
     QImage out(m_canvasSize, QImage::Format_ARGB32_Premultiplied);
     QPainter p(&out);
     paintContent(p, m_canvasSize);
@@ -447,6 +542,8 @@ bool Backend::openFile(const QString &path) {
     m_backgroundImage = img;
     m_canvasSize = img.size();
     m_savedSignature = currentContentSignature();
+    invalidateBackground();
+    invalidateInk();
 
     emit documentChanged();
     emit canvasChanged();
@@ -520,6 +617,8 @@ void Backend::renderPdfPage(int page) {
             img = img.transformed(QTransform().rotate(90 * m_rotationSteps), Qt::SmoothTransformation);
         m_backgroundImage = img;
         m_canvasSize = m_backgroundImage.size();
+        invalidateBackground();
+        invalidateInk();
         emit canvasChanged();
         emit repaintRequested();
         return;
@@ -568,6 +667,8 @@ void Backend::renderPdfPage(int page) {
                         display = display.transformed(QTransform().rotate(90 * m_rotationSteps), Qt::SmoothTransformation);
                     m_backgroundImage = display;
                     m_canvasSize = display.size();
+                    invalidateBackground();
+                    invalidateInk();
                     emit canvasChanged();
                     emit repaintRequested();
                     setStatus(tr("Page %1 of %2").arg(m_currentPage).arg(m_pageCount));
@@ -602,6 +703,8 @@ bool Backend::pasteImage() {
     m_backgroundImage = img;
     m_canvasSize = img.size();
     m_savedSignature = currentContentSignature();
+    invalidateBackground();
+    invalidateInk();
 
     emit documentChanged();
     emit canvasChanged();
@@ -626,6 +729,8 @@ void Backend::newBlank() {
     m_backgroundImage = QImage();
     m_canvasSize = QSize(1600, 1000);
     m_savedSignature = currentContentSignature();
+    invalidateBackground();
+    invalidateInk();
 
     emit documentChanged();
     emit canvasChanged();
@@ -656,6 +761,8 @@ void Backend::toggleOrientation() {
             rotateStroke(s);
     }
 
+    invalidateBackground();
+    invalidateInk();
     emit canvasChanged();
     emit repaintRequested();
     setStatus(portrait() ? tr("Portrait orientation") : tr("Landscape orientation"));
@@ -680,6 +787,7 @@ void Backend::undo() {
     if (hist.strokes.isEmpty())
         return;
     hist.redoStack.append(hist.strokes.takeLast());
+    invalidateInk();
     markRevisionChanged();
 }
 
@@ -688,6 +796,7 @@ void Backend::redo() {
     if (hist.redoStack.isEmpty())
         return;
     hist.strokes.append(hist.redoStack.takeLast());
+    invalidateInk();
     markRevisionChanged();
 }
 
@@ -697,6 +806,7 @@ void Backend::clearPage() {
         return;
     hist.strokes.clear();
     hist.redoStack.clear();
+    invalidateInk();
     markRevisionChanged();
 }
 

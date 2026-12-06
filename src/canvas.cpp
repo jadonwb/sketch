@@ -23,10 +23,12 @@ void SketchCanvas::setController(Backend *backend) {
     m_backend = backend;
     if (m_backend) {
         connect(m_backend, &Backend::repaintRequested, this, [this] { update(); });
-        connect(m_backend, &Backend::canvasChanged, this, [this] { update(); });
-        connect(m_backend, &Backend::toolChanged, this, [this] { update(); });
-        connect(m_backend, &Backend::sizeChanged, this, [this] { update(); });
-        connect(m_backend, &Backend::colorChanged, this, [this] { update(); });
+        connect(m_backend, &Backend::canvasChanged, this, [this] {
+            emit hoverChanged();
+            update();
+        });
+        connect(m_backend, &Backend::toolChanged, this, [this] { emit hoverChanged(); });
+        connect(m_backend, &Backend::sizeChanged, this, [this] { emit hoverChanged(); });
     }
     emit controllerChanged();
     update();
@@ -54,12 +56,30 @@ bool SketchCanvas::isFreehandTool() const {
 }
 
 void SketchCanvas::updateHover(const QPointF &viewPos, bool active) {
+    if (m_hovering == active && m_hoverPos == viewPos)
+        return;
     m_hoverPos = viewPos;
-    if (m_hovering != active) {
-        m_hovering = active;
-        emit hoverChanged();
-    }
-    update();
+    m_hovering = active;
+    emit hoverChanged();
+}
+
+bool SketchCanvas::hoverOnSheet() const {
+    if (!m_hovering || !m_backend)
+        return false;
+    return m_backend->fitRect(boundingRect().size()).contains(m_hoverPos);
+}
+
+qreal SketchCanvas::hoverRadius() const {
+    if (!m_backend)
+        return 4.0;
+    const QRectF target = m_backend->fitRect(boundingRect().size());
+    if (target.isEmpty())
+        return 4.0;
+    const qreal scale = target.width() / qMax(1, m_backend->canvasWidth());
+    qreal radius = qMax<qreal>(3.0, m_backend->currentStrokeWidth() * scale * 0.5);
+    if (m_backend->tool() == Backend::Eraser || m_backend->tool() == Backend::Highlighter)
+        radius = qMax<qreal>(6.0, radius * 2.8);
+    return radius;
 }
 
 bool SketchCanvas::event(QEvent *e) {
@@ -153,23 +173,4 @@ void SketchCanvas::paint(QPainter *painter) {
     if (!m_backend)
         return;
     m_backend->paintCanvas(*painter, boundingRect().size());
-
-    // Hover cursor ring so screenless tablet input shows exact nib placement.
-    if (m_hovering) {
-        const QRectF target = m_backend->fitRect(boundingRect().size());
-        if (target.contains(m_hoverPos)) {
-            const qreal scale = target.width() / qMax(1, m_backend->canvasWidth());
-            qreal radius = qMax<qreal>(3.0, m_backend->currentStrokeWidth() * scale * 0.5);
-            if (m_backend->tool() == Backend::Eraser || m_backend->tool() == Backend::Highlighter)
-                radius = qMax<qreal>(6.0, radius * 2.8);
-            painter->save();
-            painter->setRenderHint(QPainter::Antialiasing, true);
-            painter->setPen(QPen(QColor(0, 0, 0, 160), 2.0));
-            painter->setBrush(Qt::NoBrush);
-            painter->drawEllipse(m_hoverPos, radius, radius);
-            painter->setPen(QPen(QColor(255, 255, 255, 220), 1.0));
-            painter->drawEllipse(m_hoverPos, radius + 1.0, radius + 1.0);
-            painter->restore();
-        }
-    }
 }

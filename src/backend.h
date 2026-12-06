@@ -162,6 +162,11 @@ private:
         QVector<Stroke> redoStack;
     };
 
+    void ensureBackgroundCache() const;
+    void ensureInkCache() const;
+    void ensureSheetCache() const;
+    void invalidateBackground();
+    void invalidateInk();
     void paintContent(QPainter &painter, const QSize &size) const;
     void drawStroke(QPainter &painter, const Stroke &stroke) const;
     void loadPdf(const QString &path);
@@ -204,4 +209,12 @@ private:
     QString m_statusText;
     QString m_errorText;
     QTimer *m_statusTimer = nullptr;
+
+    mutable QImage m_cachedBackground;
+    mutable bool m_backgroundDirty = true;
+    mutable QImage m_cachedInk;
+    mutable bool m_inkDirty = true;
+    mutable QImage m_cachedSheet;
+    mutable bool m_sheetDirty = true;
+    mutable QImage m_eraserScratch;
 };

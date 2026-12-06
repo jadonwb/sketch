@@ -9,6 +9,10 @@ class SketchCanvas : public QQuickPaintedItem {
     Q_OBJECT
     Q_PROPERTY(Backend *controller READ controller WRITE setController NOTIFY controllerChanged)
     Q_PROPERTY(bool hovering READ hovering NOTIFY hoverChanged)
+    Q_PROPERTY(bool hoverOnSheet READ hoverOnSheet NOTIFY hoverChanged)
+    Q_PROPERTY(qreal hoverX READ hoverX NOTIFY hoverChanged)
+    Q_PROPERTY(qreal hoverY READ hoverY NOTIFY hoverChanged)
+    Q_PROPERTY(qreal hoverRadius READ hoverRadius NOTIFY hoverChanged)
 
 public:
     explicit SketchCanvas(QQuickItem *parent = nullptr);
@@ -17,6 +21,10 @@ public:
     void setController(Backend *backend);
 
     bool hovering() const { return m_hovering; }
+    bool hoverOnSheet() const;
+    qreal hoverX() const { return m_hoverPos.x(); }
+    qreal hoverY() const { return m_hoverPos.y(); }
+    qreal hoverRadius() const;
 
     void paint(QPainter *painter) override;
 
