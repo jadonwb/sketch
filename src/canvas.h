@@ -39,12 +39,9 @@ signals:
     void hoverChanged();
 
 protected:
-    bool event(QEvent *e) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
-    void hoverMoveEvent(QHoverEvent *event) override;
-    void hoverLeaveEvent(QHoverEvent *event) override;
 
 private:
     bool mapToCanvas(const QPointF &viewPos, QPointF *canvasPos, bool requireInside) const;
@@ -54,7 +51,6 @@ private:
     Backend *m_backend = nullptr;
     bool m_tabletActive = false;
     bool m_mouseDrawing = false;
-    bool m_mouseEraser = false;
     bool m_hovering = false;
     bool m_hoverEraser = false;
     QPointF m_hoverPos;

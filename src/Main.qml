@@ -497,6 +497,14 @@ ApplicationWindow {
 
                     HoverHandler {
                         enabled: !win.dialogOpen
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        acceptedPointerTypes: PointerDevice.Generic | PointerDevice.Finger
+                        onPointChanged: if (hovered) canvas.stylusHover(point.position.x, point.position.y, false)
+                        onHoveredChanged: if (!hovered) canvas.stylusHoverLeave()
+                    }
+
+                    HoverHandler {
+                        enabled: !win.dialogOpen
                         acceptedDevices: PointerDevice.Stylus | PointerDevice.Puck
                         acceptedPointerTypes: PointerDevice.Pen | PointerDevice.Cursor
                         onPointChanged: if (hovered) canvas.stylusHover(point.position.x, point.position.y, false)
