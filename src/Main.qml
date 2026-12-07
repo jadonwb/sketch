@@ -8,8 +8,8 @@ ApplicationWindow {
     id: win
     width: 1180
     height: 780
-    minimumWidth: 760
-    minimumHeight: 500
+    minimumWidth: 480
+    minimumHeight: 420
     visible: true
     title: backend.documentName !== "" ? qsTr("%1 — Sketch").arg(backend.documentName) : "Sketch"
     color: theme.background
@@ -20,6 +20,8 @@ ApplicationWindow {
     Material.foreground: theme.foreground
 
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
+    readonly property bool compactTools: win.width < 880
+    readonly property bool compactTop: win.width < 760
     property bool helpVisible: false
     property bool colorPickerVisible: false
     property bool quitPromptVisible: false
@@ -143,12 +145,13 @@ ApplicationWindow {
                     spacing: 6
 
                     Label {
+                        visible: win.width >= 620 || backend.documentName !== ""
                         text: backend.documentName !== "" ? backend.documentName : "Sketch"
                         color: theme.foreground
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
                         elide: Text.ElideMiddle
-                        Layout.maximumWidth: 260
+                        Layout.maximumWidth: win.compactTop ? 130 : 260
                     }
 
                     Rectangle {
@@ -210,9 +213,9 @@ ApplicationWindow {
                     // Flip Portrait / Landscape
                     BarButton {
                         objectName: "flipButton"
-                        text: backend.portrait ? qsTr("Portrait") : qsTr("Landscape")
+                        text: win.compactTop ? "" : (backend.portrait ? qsTr("Portrait") : qsTr("Landscape"))
                         icon: win.icons.flip
-                        key: "O"
+                        key: win.compactTop ? "" : "O"
                         compact: true
                         onClicked: backend.toggleOrientation()
                     }
@@ -220,7 +223,7 @@ ApplicationWindow {
                     // Reset back to blank canvas
                     BarButton {
                         objectName: "blankButton"
-                        text: qsTr("Blank")
+                        text: win.compactTop ? "" : qsTr("Blank")
                         icon: win.icons.blank
                         compact: true
                         onClicked: backend.newBlank()
@@ -228,14 +231,14 @@ ApplicationWindow {
 
                     BarButton {
                         objectName: "openButton"
-                        text: qsTr("Open")
+                        text: win.compactTop ? "" : qsTr("Open")
                         icon: win.icons.open
                         compact: true
                         onClicked: backend.openFileDialog()
                     }
 
                     BarButton {
-                        text: qsTr("Save")
+                        text: win.compactTop ? "" : qsTr("Save")
                         icon: win.icons.save
                         compact: true
                         onClicked: backend.saveFileDialog()
@@ -267,162 +270,170 @@ ApplicationWindow {
                 color: win.hairline
             }
 
-            // Secondary centered tool strip (drawing tools, palette, stroke size)
+            // Secondary responsive tool strip (wraps cleanly when window is narrow)
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 44
+                Layout.preferredHeight: toolFlow.implicitHeight + 12
                 color: win.chromeBg
 
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: 4
+                Flow {
+                    id: toolFlow
+                    readonly property real naturalWidth: toolsRow.implicitWidth + colorsRow.implicitWidth + sizesRow.implicitWidth + 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width - 20, naturalWidth)
+                    spacing: 12
 
-                    BarButton {
-                        objectName: "tool-0"
-                        text: qsTr("Pen")
-                        icon: win.icons.pen
-                        key: "F"
-                        compact: true
-                        active: backend.tool === 0
-                        onClicked: backend.tool = 0
-                    }
-                    BarButton {
-                        objectName: "tool-1"
-                        text: qsTr("Highlight")
-                        icon: win.icons.highlight
-                        key: "H"
-                        compact: true
-                        active: backend.tool === 1
-                        onClicked: backend.tool = 1
-                    }
-                    BarButton {
-                        objectName: "tool-2"
-                        text: qsTr("Arrow")
-                        icon: win.icons.arrow
-                        key: "A"
-                        compact: true
-                        active: backend.tool === 2
-                        onClicked: backend.tool = 2
-                    }
-                    BarButton {
-                        objectName: "tool-3"
-                        text: qsTr("Box")
-                        icon: win.icons.box
-                        key: "R"
-                        compact: true
-                        active: backend.tool === 3
-                        onClicked: backend.tool = 3
-                    }
-                    BarButton {
-                        objectName: "tool-4"
-                        text: qsTr("Eraser")
-                        icon: win.icons.eraser
-                        key: "E"
-                        compact: true
-                        active: backend.tool === 4
-                        onClicked: backend.tool = 4
+                    // Tools group
+                    Row {
+                        id: toolsRow
+                        spacing: 4
+
+                        BarButton {
+                            objectName: "tool-0"
+                            text: win.compactTools ? "" : qsTr("Pen")
+                            icon: win.icons.pen
+                            key: "F"
+                            compact: true
+                            active: backend.tool === 0
+                            onClicked: backend.tool = 0
+                        }
+                        BarButton {
+                            objectName: "tool-1"
+                            text: win.compactTools ? "" : qsTr("Highlight")
+                            icon: win.icons.highlight
+                            key: "H"
+                            compact: true
+                            active: backend.tool === 1
+                            onClicked: backend.tool = 1
+                        }
+                        BarButton {
+                            objectName: "tool-2"
+                            text: win.compactTools ? "" : qsTr("Arrow")
+                            icon: win.icons.arrow
+                            key: "A"
+                            compact: true
+                            active: backend.tool === 2
+                            onClicked: backend.tool = 2
+                        }
+                        BarButton {
+                            objectName: "tool-3"
+                            text: win.compactTools ? "" : qsTr("Box")
+                            icon: win.icons.box
+                            key: "R"
+                            compact: true
+                            active: backend.tool === 3
+                            onClicked: backend.tool = 3
+                        }
+                        BarButton {
+                            objectName: "tool-4"
+                            text: win.compactTools ? "" : qsTr("Eraser")
+                            icon: win.icons.eraser
+                            key: "E"
+                            compact: true
+                            active: backend.tool === 4
+                            onClicked: backend.tool = 4
+                        }
                     }
 
-                    Rectangle {
-                        Layout.preferredWidth: 1
-                        Layout.preferredHeight: 20
-                        Layout.leftMargin: 6
-                        Layout.rightMargin: 6
-                        color: win.hairline
-                    }
+                    // Colors group (1-7 + Custom HSV/Hex)
+                    Row {
+                        id: colorsRow
+                        height: 32
+                        spacing: 4
 
-                    // Color dots (1-7) + Custom color picker trigger (C)
-                    Repeater {
-                        model: backend.palette
-                        delegate: Item {
-                            required property int index
-                            required property string modelData
-                            objectName: "color-" + index
-                            Layout.preferredWidth: 22
-                            Layout.preferredHeight: 22
+                        Repeater {
+                            model: backend.palette
+                            delegate: Item {
+                                required property int index
+                                required property string modelData
+                                objectName: "color-" + index
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 22
+                                height: 22
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: (!backend.usingCustomColor && backend.colorIndex === index) ? 20 : 15
+                                    height: width
+                                    radius: width / 2
+                                    color: modelData
+                                    border.width: (!backend.usingCustomColor && backend.colorIndex === index) ? 2 : 1
+                                    border.color: (!backend.usingCustomColor && backend.colorIndex === index)
+                                        ? theme.accent
+                                        : Qt.alpha(theme.foreground, 0.25)
+                                }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: backend.colorIndex = index }
+                            }
+                        }
+
+                        Item {
+                            objectName: "customColorButton"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 24
+                            height: 24
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: (!backend.usingCustomColor && backend.colorIndex === index) ? 20 : 15
+                                width: backend.usingCustomColor ? 20 : 17
                                 height: width
                                 radius: width / 2
-                                color: modelData
-                                border.width: (!backend.usingCustomColor && backend.colorIndex === index) ? 2 : 1
-                                border.color: (!backend.usingCustomColor && backend.colorIndex === index)
-                                    ? theme.accent
-                                    : Qt.alpha(theme.foreground, 0.25)
+                                color: backend.usingCustomColor ? backend.activeColor : "transparent"
+                                border.width: backend.usingCustomColor ? 2 : 1.5
+                                border.color: backend.usingCustomColor ? theme.accent : Qt.alpha(theme.foreground, 0.45)
+
+                                Label {
+                                    visible: !backend.usingCustomColor
+                                    anchors.centerIn: parent
+                                    text: "+"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    color: theme.foreground
+                                }
                             }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: backend.colorIndex = index }
+                            TapHandler { onTapped: win.colorPickerVisible = !win.colorPickerVisible }
                         }
                     }
 
-                    // Custom color picker dot (HSV + Hex)
-                    Item {
-                        objectName: "customColorButton"
-                        Layout.preferredWidth: 24
-                        Layout.preferredHeight: 24
+                    // Stroke size group (XS, S, M, L, XL)
+                    Row {
+                        id: sizesRow
+                        height: 32
+                        spacing: 4
 
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: backend.usingCustomColor ? 20 : 17
-                            height: width
-                            radius: width / 2
-                            color: backend.usingCustomColor ? backend.activeColor : "transparent"
-                            border.width: backend.usingCustomColor ? 2 : 1.5
-                            border.color: backend.usingCustomColor ? theme.accent : Qt.alpha(theme.foreground, 0.45)
+                        Repeater {
+                            model: [
+                                { idx: 0, label: "XS" },
+                                { idx: 1, label: "S" },
+                                { idx: 2, label: "M" },
+                                { idx: 3, label: "L" },
+                                { idx: 4, label: "XL" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                objectName: "size-" + modelData.idx
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 26
+                                height: 26
+                                radius: Math.min(4, theme.radius > 0 ? theme.radius : 3)
+                                color: backend.sizeIndex === modelData.idx
+                                    ? Qt.alpha(theme.accent, theme.light ? 0.16 : 0.22)
+                                    : (szHover.hovered ? Qt.alpha(theme.foreground, 0.08) : "transparent")
+                                border.width: backend.sizeIndex === modelData.idx ? 1 : 0
+                                border.color: Qt.alpha(theme.accent, 0.7)
 
-                            Label {
-                                visible: !backend.usingCustomColor
-                                anchors.centerIn: parent
-                                text: "+"
-                                font.pixelSize: 12
-                                font.bold: true
-                                color: theme.foreground
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    font.pixelSize: 11
+                                    font.bold: backend.sizeIndex === modelData.idx
+                                    color: backend.sizeIndex === modelData.idx ? theme.accent : theme.foreground
+                                }
+                                HoverHandler { id: szHover; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: backend.sizeIndex = modelData.idx }
                             }
-                        }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: win.colorPickerVisible = !win.colorPickerVisible }
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: 1
-                        Layout.preferredHeight: 20
-                        Layout.leftMargin: 6
-                        Layout.rightMargin: 6
-                        color: win.hairline
-                    }
-
-                    // Stroke size selector (XS, S, M, L, XL)
-                    Repeater {
-                        model: [
-                            { idx: 0, label: "XS" },
-                            { idx: 1, label: "S" },
-                            { idx: 2, label: "M" },
-                            { idx: 3, label: "L" },
-                            { idx: 4, label: "XL" }
-                        ]
-                        delegate: Rectangle {
-                            required property var modelData
-                            objectName: "size-" + modelData.idx
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 26
-                            radius: Math.min(4, theme.radius > 0 ? theme.radius : 3)
-                            color: backend.sizeIndex === modelData.idx
-                                ? Qt.alpha(theme.accent, theme.light ? 0.16 : 0.22)
-                                : (szHover.hovered ? Qt.alpha(theme.foreground, 0.08) : "transparent")
-                            border.width: backend.sizeIndex === modelData.idx ? 1 : 0
-                            border.color: Qt.alpha(theme.accent, 0.7)
-
-                            Label {
-                                anchors.centerIn: parent
-                                text: modelData.label
-                                font.pixelSize: 11
-                                font.bold: backend.sizeIndex === modelData.idx
-                                color: backend.sizeIndex === modelData.idx ? theme.accent : theme.foreground
-                            }
-                            HoverHandler { id: szHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: backend.sizeIndex = modelData.idx }
                         }
                     }
                 }
