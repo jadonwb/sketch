@@ -24,6 +24,10 @@ ApplicationWindow {
     property bool colorPickerVisible: false
     property bool quitPromptVisible: false
     readonly property bool dialogOpen: helpVisible || colorPickerVisible || quitPromptVisible
+    onDialogOpenChanged: {
+        if (dialogOpen)
+            canvas.stylusRelease()
+    }
     property bool allowClose: false
 
     // Subtle Omarchy chrome surface and hairline border derived live from the active theme.
@@ -455,46 +459,62 @@ ApplicationWindow {
                     objectName: "canvas"
                     anchors.fill: parent
                     controller: backend
+                    enabled: !win.dialogOpen
 
-                    // Native Qt 6 Wayland wp_tablet_v2 stylus/eraser handlers
+                    // Dedicated Qt 6 Wayland wp_tablet_v2 Pen handler
                     PointHandler {
+                        enabled: !win.dialogOpen
                         acceptedDevices: PointerDevice.Stylus | PointerDevice.Puck
-                        acceptedPointerTypes: PointerDevice.Pen | PointerDevice.Eraser | PointerDevice.Cursor
-                        acceptedButtons: Qt.LeftButton | Qt.NoButton
+                        acceptedPointerTypes: PointerDevice.Pen | PointerDevice.Cursor
                         onActiveChanged: {
-                            const isEraser = point.device && point.device.pointerType === PointerDevice.Eraser
                             if (active)
-                                canvas.stylusPress(point.position.x, point.position.y, point.pressure, isEraser)
+                                canvas.stylusPress(point.position.x, point.position.y, point.pressure, false)
                             else
                                 canvas.stylusRelease()
                         }
                         onPointChanged: {
-                            if (active) {
-                                const isEraser = point.device && point.device.pointerType === PointerDevice.Eraser
-                                canvas.stylusMove(point.position.x, point.position.y, point.pressure, isEraser)
-                            }
+                            if (active)
+                                canvas.stylusMove(point.position.x, point.position.y, point.pressure, false)
+                        }
+                    }
+
+                    // Dedicated Qt 6 Wayland wp_tablet_v2 Eraser handler
+                    PointHandler {
+                        enabled: !win.dialogOpen
+                        acceptedDevices: PointerDevice.Stylus | PointerDevice.Puck
+                        acceptedPointerTypes: PointerDevice.Eraser
+                        onActiveChanged: {
+                            if (active)
+                                canvas.stylusPress(point.position.x, point.position.y, point.pressure, true)
+                            else
+                                canvas.stylusRelease()
+                        }
+                        onPointChanged: {
+                            if (active)
+                                canvas.stylusMove(point.position.x, point.position.y, point.pressure, true)
                         }
                     }
 
                     HoverHandler {
+                        enabled: !win.dialogOpen
                         acceptedDevices: PointerDevice.Stylus | PointerDevice.Puck
-                        acceptedPointerTypes: PointerDevice.Pen | PointerDevice.Eraser | PointerDevice.Cursor
-                        onPointChanged: {
-                            if (hovered) {
-                                const isEraser = point.device && point.device.pointerType === PointerDevice.Eraser
-                                canvas.stylusHover(point.position.x, point.position.y, isEraser)
-                            }
-                        }
-                        onHoveredChanged: {
-                            if (!hovered)
-                                canvas.stylusHoverLeave()
-                        }
+                        acceptedPointerTypes: PointerDevice.Pen | PointerDevice.Cursor
+                        onPointChanged: if (hovered) canvas.stylusHover(point.position.x, point.position.y, false)
+                        onHoveredChanged: if (!hovered) canvas.stylusHoverLeave()
+                    }
+
+                    HoverHandler {
+                        enabled: !win.dialogOpen
+                        acceptedDevices: PointerDevice.Stylus | PointerDevice.Puck
+                        acceptedPointerTypes: PointerDevice.Eraser
+                        onPointChanged: if (hovered) canvas.stylusHover(point.position.x, point.position.y, true)
+                        onHoveredChanged: if (!hovered) canvas.stylusHoverLeave()
                     }
                 }
 
                 // GPU-composited nib hover ring (avoids repainting the 1600x1000 canvas on hover)
                 Rectangle {
-                    visible: canvas.hoverOnSheet
+                    visible: canvas.hoverOnSheet && !win.dialogOpen
                     x: canvas.hoverX - width / 2
                     y: canvas.hoverY - height / 2
                     width: (canvas.hoverRadius + 1) * 2

@@ -194,9 +194,12 @@ void SketchCanvas::mousePressEvent(QMouseEvent *event) {
     QPointF canvasPos;
     if (!mapToCanvas(event->position(), &canvasPos, true))
         return;
+    const bool devEraser = event->pointingDevice()
+        && event->pointingDevice()->pointerType() == QPointingDevice::PointerType::Eraser;
+    m_mouseEraser = m_hoverEraser || devEraser;
     m_mouseDrawing = true;
     updateHover(event->position(), true);
-    m_backend->beginStroke(canvasPos, 0.55, false);
+    m_backend->beginStroke(canvasPos, 0.55, m_mouseEraser);
     event->accept();
 }
 
@@ -204,8 +207,9 @@ void SketchCanvas::mouseMoveEvent(QMouseEvent *event) {
     if (m_tabletActive || !m_backend || !m_mouseDrawing)
         return;
     QPointF canvasPos;
-    if (!mapToCanvas(event->position(), &canvasPos, isFreehandTool())) {
+    if (!mapToCanvas(event->position(), &canvasPos, m_mouseEraser || isFreehandTool())) {
         m_mouseDrawing = false;
+        m_mouseEraser = false;
         m_backend->endStroke();
         event->accept();
         return;
@@ -219,6 +223,7 @@ void SketchCanvas::mouseReleaseEvent(QMouseEvent *event) {
     if (m_tabletActive || !m_backend || !m_mouseDrawing)
         return;
     m_mouseDrawing = false;
+    m_mouseEraser = false;
     m_backend->endStroke();
     event->accept();
 }
