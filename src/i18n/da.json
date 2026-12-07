@@ -6,6 +6,7 @@
     "other": "%Ln streger"
   },
   "Arrow": "Pil",
+  "Aspect ratio %1": "Billedformat %1",
   "Blank": "Tom",
   "Box": "Boks",
   "Cancel": "Annullér",
@@ -22,6 +23,7 @@
   "Could not save PNG: %1": "Kunne ikke gemme PNG: %1",
   "Custom color": "Brugerdefineret farve",
   "Custom color picker": "Farvevælger",
+  "Cycle aspect ratio": "Skift billedformat",
   "Cycle blank background": "Skift baggrund på tomt lærred",
   "Dark": "Mørk",
   "Discard": "Kassér",

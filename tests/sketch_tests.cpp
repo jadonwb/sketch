@@ -253,6 +253,33 @@ private slots:
         QVERIFY(!backend.hasDocument());
         QCOMPARE(backend.canvasWidth(), 1600);
         QCOMPARE(backend.canvasHeight(), 1000);
+        QCOMPARE(backend.aspectLabel(), QString("16:10"));
+
+        // Aspect ratio cycling: 16:9 -> 4:3 -> 3:2 -> 1:1 -> 16:10
+        backend.cycleAspectRatio();
+        QCOMPARE(backend.aspectLabel(), QString("16:9"));
+        QCOMPARE(backend.canvasWidth(), 1600);
+        QCOMPARE(backend.canvasHeight(), 900);
+
+        backend.cycleAspectRatio();
+        QCOMPARE(backend.aspectLabel(), QString("4:3"));
+        QCOMPARE(backend.canvasWidth(), 1600);
+        QCOMPARE(backend.canvasHeight(), 1200);
+
+        backend.cycleAspectRatio();
+        QCOMPARE(backend.aspectLabel(), QString("3:2"));
+        QCOMPARE(backend.canvasWidth(), 1500);
+        QCOMPARE(backend.canvasHeight(), 1000);
+
+        backend.cycleAspectRatio();
+        QCOMPARE(backend.aspectLabel(), QString("1:1"));
+        QCOMPARE(backend.canvasWidth(), 1200);
+        QCOMPARE(backend.canvasHeight(), 1200);
+
+        backend.cycleAspectRatio();
+        QCOMPARE(backend.aspectLabel(), QString("16:10"));
+        QCOMPARE(backend.canvasWidth(), 1600);
+        QCOMPARE(backend.canvasHeight(), 1000);
     }
 
     void themeFallsBack() {

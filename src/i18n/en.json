@@ -6,6 +6,7 @@
     "other": "%Ln strokes"
   },
   "Arrow": "Arrow",
+  "Aspect ratio %1": "Aspect ratio %1",
   "Blank": "Blank",
   "Box": "Box",
   "Cancel": "Cancel",
@@ -22,6 +23,7 @@
   "Could not save PNG: %1": "Could not save PNG: %1",
   "Custom color": "Custom color",
   "Custom color picker": "Custom color picker",
+  "Cycle aspect ratio": "Cycle aspect ratio",
   "Cycle blank background": "Cycle blank background",
   "Dark": "Dark",
   "Discard": "Discard",

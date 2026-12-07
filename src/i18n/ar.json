@@ -10,6 +10,7 @@
     "other": "%Ln خط"
   },
   "Arrow": "سهم",
+  "Aspect ratio %1": "نسبة العرض إلى الارتفاع %1",
   "Blank": "فارغ",
   "Box": "مربع",
   "Cancel": "إلغاء",
@@ -26,6 +27,7 @@
   "Could not save PNG: %1": "تعذر حفظ PNG: %1",
   "Custom color": "لون مخصص",
   "Custom color picker": "منتقي الألوان المخصص",
+  "Cycle aspect ratio": "تبديل نسبة العرض إلى الارتفاع",
   "Cycle blank background": "تبديل خلفية اللوحة الفارغة",
   "Dark": "داكن",
   "Discard": "تجاهل",

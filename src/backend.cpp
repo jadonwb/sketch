@@ -24,6 +24,20 @@
 namespace {
 constexpr qreal kSizePresets[5] = {1.5, 3.0, 6.0, 12.0, 22.0};
 
+struct AspectPreset {
+    const char *label;
+    int width;
+    int height;
+};
+
+constexpr AspectPreset kAspectPresets[5] = {
+    {"16:10", 1600, 1000},
+    {"16:9", 1600, 900},
+    {"4:3", 1600, 1200},
+    {"3:2", 1500, 1000},
+    {"1:1", 1200, 1200},
+};
+
 const QStringList &defaultPalette() {
     static const QStringList colors = {
         QStringLiteral("#18181b"), // Ink black
@@ -727,7 +741,8 @@ void Backend::newBlank() {
     m_pageCount = 1;
     m_rotationSteps = 0;
     m_backgroundImage = QImage();
-    m_canvasSize = QSize(1600, 1000);
+    const AspectPreset &preset = kAspectPresets[m_aspectIndex];
+    m_canvasSize = QSize(preset.width, preset.height);
     m_savedSignature = currentContentSignature();
     invalidateBackground();
     invalidateInk();
@@ -766,6 +781,43 @@ void Backend::toggleOrientation() {
     emit canvasChanged();
     emit repaintRequested();
     setStatus(portrait() ? tr("Portrait orientation") : tr("Landscape orientation"));
+}
+
+QString Backend::aspectLabel() const {
+    return QString::fromLatin1(kAspectPresets[m_aspectIndex].label);
+}
+
+void Backend::cycleAspectRatio() {
+    if (hasDocument())
+        return;
+    clearError();
+    const bool wasPortrait = portrait();
+    const QSize oldSize = m_canvasSize;
+    m_aspectIndex = (m_aspectIndex + 1) % 5;
+    const AspectPreset &preset = kAspectPresets[m_aspectIndex];
+    QSize nextSize(preset.width, preset.height);
+    if (wasPortrait && nextSize.width() != nextSize.height())
+        nextSize.transpose();
+    m_canvasSize = nextSize;
+
+    const QPointF delta((nextSize.width() - oldSize.width()) * 0.5,
+                        (nextSize.height() - oldSize.height()) * 0.5);
+    if (!delta.isNull()) {
+        for (auto it = m_pages.begin(); it != m_pages.end(); ++it) {
+            for (Stroke &s : it->strokes)
+                for (StrokePoint &pt : s.points)
+                    pt.pos += delta;
+            for (Stroke &s : it->redoStack)
+                for (StrokePoint &pt : s.points)
+                    pt.pos += delta;
+        }
+    }
+
+    invalidateBackground();
+    invalidateInk();
+    emit canvasChanged();
+    emit repaintRequested();
+    setStatus(tr("Aspect ratio %1").arg(aspectLabel()));
 }
 
 void Backend::smallerStroke() {

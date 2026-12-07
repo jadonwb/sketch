@@ -105,6 +105,7 @@ ApplicationWindow {
 
     // Canvas & document actions
     Shortcut { sequence: "B"; enabled: !win.dialogOpen && !backend.hasDocument; onActivated: backend.cycleBackground() }
+    Shortcut { sequence: "X"; enabled: !win.dialogOpen && !backend.hasDocument; onActivated: backend.cycleAspectRatio() }
     Shortcut { sequence: "O"; enabled: !win.dialogOpen; onActivated: backend.toggleOrientation() }
     Shortcut { sequences: [StandardKey.Open]; enabled: !win.dialogOpen; onActivated: backend.openFileDialog() }
     Shortcut { sequences: [StandardKey.New]; enabled: !win.dialogOpen; onActivated: backend.newBlank() }
@@ -194,6 +195,16 @@ ApplicationWindow {
                         key: "B"
                         compact: true
                         onClicked: backend.cycleBackground()
+                    }
+
+                    // Aspect ratio cycle (blank canvas only)
+                    BarButton {
+                        objectName: "aspectButton"
+                        visible: !backend.hasDocument
+                        text: backend.aspectLabel
+                        key: "X"
+                        compact: true
+                        onClicked: backend.cycleAspectRatio()
                     }
 
                     // Flip Portrait / Landscape
@@ -678,6 +689,7 @@ ApplicationWindow {
                     { action: qsTr("Paste image from clipboard"), keys: "Ctrl+V" },
                     { action: qsTr("Reset to blank canvas"), keys: "Ctrl+N" },
                     { action: qsTr("Flip portrait / landscape"), keys: "O" },
+                    { action: qsTr("Cycle aspect ratio"), keys: "X" },
                     { action: qsTr("Cycle blank background"), keys: "B" },
                     { action: qsTr("Previous / next PDF page"), keys: "PgUp / PgDn" }
                 ]
