@@ -280,6 +280,23 @@ private slots:
         QCOMPARE(backend.aspectLabel(), QString("16:10"));
         QCOMPARE(backend.canvasWidth(), 1600);
         QCOMPARE(backend.canvasHeight(), 1000);
+
+        // Portrait orientation is preserved even when cycling through 1:1.
+        backend.toggleOrientation();
+        QVERIFY(backend.portrait());
+        QCOMPARE(backend.canvasWidth(), 1000);
+        QCOMPARE(backend.canvasHeight(), 1600);
+        for (int i = 0; i < 4; ++i)
+            backend.cycleAspectRatio();
+        QCOMPARE(backend.aspectLabel(), QString("1:1"));
+        QVERIFY(backend.portrait());
+        QCOMPARE(backend.canvasWidth(), 1200);
+        QCOMPARE(backend.canvasHeight(), 1200);
+        backend.cycleAspectRatio();
+        QCOMPARE(backend.aspectLabel(), QString("16:10"));
+        QVERIFY(backend.portrait());
+        QCOMPARE(backend.canvasWidth(), 1000);
+        QCOMPARE(backend.canvasHeight(), 1600);
     }
 
     void themeFallsBack() {

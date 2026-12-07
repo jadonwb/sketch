@@ -555,6 +555,7 @@ bool Backend::openFile(const QString &path) {
     m_rotationSteps = 0;
     m_backgroundImage = img;
     m_canvasSize = img.size();
+    m_portrait = m_canvasSize.height() > m_canvasSize.width();
     m_savedSignature = currentContentSignature();
     invalidateBackground();
     invalidateInk();
@@ -631,6 +632,7 @@ void Backend::renderPdfPage(int page) {
             img = img.transformed(QTransform().rotate(90 * m_rotationSteps), Qt::SmoothTransformation);
         m_backgroundImage = img;
         m_canvasSize = m_backgroundImage.size();
+        m_portrait = m_canvasSize.height() > m_canvasSize.width();
         invalidateBackground();
         invalidateInk();
         emit canvasChanged();
@@ -681,6 +683,7 @@ void Backend::renderPdfPage(int page) {
                         display = display.transformed(QTransform().rotate(90 * m_rotationSteps), Qt::SmoothTransformation);
                     m_backgroundImage = display;
                     m_canvasSize = display.size();
+                    m_portrait = m_canvasSize.height() > m_canvasSize.width();
                     invalidateBackground();
                     invalidateInk();
                     emit canvasChanged();
@@ -716,6 +719,7 @@ bool Backend::pasteImage() {
     m_rotationSteps = 0;
     m_backgroundImage = img;
     m_canvasSize = img.size();
+    m_portrait = m_canvasSize.height() > m_canvasSize.width();
     m_savedSignature = currentContentSignature();
     invalidateBackground();
     invalidateInk();
@@ -743,6 +747,7 @@ void Backend::newBlank() {
     m_backgroundImage = QImage();
     const AspectPreset &preset = kAspectPresets[m_aspectIndex];
     m_canvasSize = QSize(preset.width, preset.height);
+    m_portrait = false;
     m_savedSignature = currentContentSignature();
     invalidateBackground();
     invalidateInk();
@@ -759,6 +764,9 @@ void Backend::toggleOrientation() {
     clearError();
     const qreal oldH = m_canvasSize.height();
     m_canvasSize.transpose();
+    m_portrait = (m_canvasSize.width() == m_canvasSize.height())
+        ? !m_portrait
+        : (m_canvasSize.height() > m_canvasSize.width());
     m_rotationSteps = (m_rotationSteps + 1) % 4;
 
     if (!m_backgroundImage.isNull())
@@ -791,12 +799,11 @@ void Backend::cycleAspectRatio() {
     if (hasDocument())
         return;
     clearError();
-    const bool wasPortrait = portrait();
     const QSize oldSize = m_canvasSize;
     m_aspectIndex = (m_aspectIndex + 1) % 5;
     const AspectPreset &preset = kAspectPresets[m_aspectIndex];
     QSize nextSize(preset.width, preset.height);
-    if (wasPortrait && nextSize.width() != nextSize.height())
+    if (m_portrait && nextSize.width() != nextSize.height())
         nextSize.transpose();
     m_canvasSize = nextSize;
 

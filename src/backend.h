@@ -104,7 +104,7 @@ public:
     int pageCount() const { return m_pageCount; }
     int canvasWidth() const { return m_canvasSize.width(); }
     int canvasHeight() const { return m_canvasSize.height(); }
-    bool portrait() const { return m_canvasSize.height() > m_canvasSize.width(); }
+    bool portrait() const { return m_portrait; }
     QString aspectLabel() const;
     bool loading() const { return m_loading; }
 
@@ -197,6 +197,7 @@ private:
     int m_pageCount = 1;
     int m_rotationSteps = 0; // 0, 1, 2, 3 quarter-turns clockwise
     int m_aspectIndex = 0;   // 0=16:10, 1=16:9, 2=4:3, 3=3:2, 4=1:1
+    bool m_portrait = false;
     QSize m_canvasSize{1600, 1000};
     QImage m_backgroundImage;
     QHash<int, QImage> m_pdfCache;
